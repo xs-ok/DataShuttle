@@ -212,16 +212,32 @@ namespace DataShuttle.UI
             int next = isChange ? index : -1;
             if (next != _hoverIndex)
             {
+                int previous = _hoverIndex;
                 _hoverIndex = next;
                 Cursor = isChange ? Cursors.Hand : Cursors.Default;
-                Invalidate();
+                // Only the old and new hovered rows need repainting. A full ListBox
+                // invalidation here causes all owner-drawn update cards to flicker.
+                InvalidateRow(previous);
+                InvalidateRow(next);
             }
+        }
+
+        private void InvalidateRow(int index)
+        {
+            if (index < 0 || index >= Items.Count) return;
+            Rectangle rectangle = GetItemRectangle(index);
+            if (rectangle.Width > 0 && rectangle.Height > 0) Invalidate(rectangle);
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (_hoverIndex != -1) { _hoverIndex = -1; Invalidate(); }
+            if (_hoverIndex != -1)
+            {
+                int previous = _hoverIndex;
+                _hoverIndex = -1;
+                InvalidateRow(previous);
+            }
             Cursor = Cursors.Default;
         }
 

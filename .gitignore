@@ -1,0 +1,34 @@
+# 构建输出与调试符号
+/dist/
+**/bin/
+**/obj/
+*.pdb
+*.nupkg
+*.snupkg
+
+# IDE 与用户配置
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+
+# 测试临时文件与本机日志
+/tests/tmp/
+*.log
+*.tmp
+~$*.doc*
+~$*.xls*
+
+# 操作系统生成的文件
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 本机启动/仓库管理脚本（含中文名的变体）
+*仓库管理入口.vbs
+测试入口.cmd
+
+# 说明：AGENTS.md 需要随仓库跟踪，不要加入忽略列表。

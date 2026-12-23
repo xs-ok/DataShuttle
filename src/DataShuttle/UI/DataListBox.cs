@@ -242,16 +242,32 @@ namespace DataShuttle.UI
             if (index >= Items.Count) index = -1;
             if (index != _hoverIndex)
             {
+                int previous = _hoverIndex;
                 _hoverIndex = index;
                 Cursor = index >= 0 ? Cursors.Hand : Cursors.Default;
-                Invalidate();
+                // Repaint only the two rows whose hover state changed. Invalidating the whole
+                // native ListBox on every row crossing makes every owner-drawn card flash.
+                InvalidateRow(previous);
+                InvalidateRow(index);
             }
+        }
+
+        private void InvalidateRow(int index)
+        {
+            if (index < 0 || index >= Items.Count) return;
+            Rectangle rectangle = GetItemRectangle(index);
+            if (rectangle.Width > 0 && rectangle.Height > 0) Invalidate(rectangle);
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (_hoverIndex != -1) { _hoverIndex = -1; Invalidate(); }
+            if (_hoverIndex != -1)
+            {
+                int previous = _hoverIndex;
+                _hoverIndex = -1;
+                InvalidateRow(previous);
+            }
             Cursor = Cursors.Default;
         }
 
