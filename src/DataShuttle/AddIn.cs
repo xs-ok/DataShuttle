@@ -20,6 +20,7 @@ namespace DataShuttle
         public const string AddInClassId = "C9F4E3B2-6A1D-4A87-9B2C-8E6F5D4A3C21";
         public const string ProgId = "DataShuttle.AddIn";
         public const string TaskPaneProgId = "DataShuttle.PaneHost";
+        private const int DefaultPaneLogicalWidth = 320;
 
         internal static AddIn Current;
 
@@ -526,11 +527,13 @@ namespace DataShuttle
                     try
                     {
                         // Office's CTP width is in pixels in this host. Scale the design
-                        // width (366 logical px) for high-DPI displays such as 4K at 200%.
+                        // width for high-DPI displays such as 4K at 200%. 320 logical px
+                        // keeps the source header/update label fully visible while making
+                        // the pane noticeably narrower than the original 366 px default.
                         int dpi = Theme.GetDpi(new IntPtr(window.Hwnd));
                         Diagnostics.Info("CreateCTP: view=" + (_view != null) + ", dpi=" + dpi +
                                          ", window.Hwnd=" + window.Hwnd);
-                        _pane.Width = (int)Math.Round(366.0 * dpi / 96.0);
+                        _pane.Width = (int)Math.Round(DefaultPaneLogicalWidth * dpi / 96.0);
                         Diagnostics.Info("CTP.Width set to " + _pane.Width);
                     }
                     catch (Exception ex) { Diagnostics.Error("Set pane width", ex); }

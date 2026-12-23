@@ -15,3 +15,10 @@
 - 搜索关键词使用英文，例如 `database`、`refresh`、`history`、`table`、`help`、`arrow-exchange`。
 - 可以根据界面主题修改图标的描边或填充颜色。当前配色定义在 [`src/DataShuttle/UI/Theme.cs`](src/DataShuttle/UI/Theme.cs)，主色为 `#2563EB`。
 - 使用第三方图标时遵守其开源许可。
+
+## 行尾与版本管理
+
+- 行尾规则见`.gitattributes`：普通文本使用LF，`.cmd`、`.bat`使用CRLF；Office文档、图片、压缩包和程序集按二进制处理。
+- 本仓库本地Git配置为`core.autocrlf=false`，行尾统一由`.gitattributes`管理。
+- 供Windows PowerShell 5.1执行的脚本需要保留UTF-8 BOM，不要移除。
+- `dist/`、`bin/`、`obj/`、`tests/tmp/`、本机日志等属于生成或临时内容，不提交；`AGENTS.md`需要随仓库跟踪。

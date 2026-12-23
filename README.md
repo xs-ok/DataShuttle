@@ -12,7 +12,7 @@
 
 **运行环境：**Windows 10/11 64 位、Microsoft Word 桌面版（2016、2019、2021 或 Microsoft 365）、已安装 Microsoft Excel。安装不需要管理员权限。
 
-1. 完整解压 `DataShuttle-Windows-v1.1.1.zip`。
+1. 完整解压 `DataShuttle-Windows-v1.1.2.zip`。
 2. 保存并关闭所有 Word 窗口。
 3. 双击 `DataShuttle\Install.cmd`。安装程序会把程序复制到 `%LOCALAPPDATA%\DataShuttle`，并在当前用户下注册加载项和任务窗格。
 4. 启动 Word，顶部会出现“**数据穿梭**”选项卡。
@@ -196,6 +196,7 @@ DataShuttle/
 - 在 Word 实际窗口中通过 Ribbon 选择工作簿、在任务窗格选择工作表、首次导入、双击卡片插入引用、修改 Excel 后更新、更新记录跳转等操作均已验证。
 - v1.1.0 第一阶段优化：引擎回归 47 项检查、性能回归 20 项检查全部通过。本机 Word 16.0 与 12 项示例数据实测（4K、200% 缩放，仅供参考）：通过 OpenXML 读取工作表名称约 39 ms 且不启动隐藏 Excel；首次读取约 3.1 s；保存文件未变时缓存更新约 93 ms；Word 手动改值后的缓存恢复约 129 ms；同一路径保存新内容后更新约 355 ms 且复用原隐藏 Excel 进程；同一工作簿首次读取另一张表约 169 ms。正常关闭 Word 后，隐藏 Excel 进程已确认退出。
 - v1.1.1 修复：数据卡片列表和更新记录列表在鼠标悬停时由整表重绘改为仅重绘前后两个受影响条目，消除所有条目一起闪烁的问题；悬停高亮、光标形态、双击和右键菜单行为保持不变。
+- v1.1.2 调整：任务窗格默认逻辑宽度由 366 px 收窄为 320 px，减少占用宽度；顶部“数据源”与“上次更新”区域仍可完整显示。
 
 ---
 
@@ -209,7 +210,7 @@ dotnet build .\src\DataShuttle\DataShuttle.csproj -c Release
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-`build.ps1` 会重新构建、生成 `dist\DataShuttle` 安装目录和 `dist\DataShuttle-Windows-v1.1.1.zip`。
+`build.ps1` 会重新构建、生成 `dist\DataShuttle` 安装目录和 `dist\DataShuttle-Windows-v1.1.2.zip`。
 
 **开发说明：**
 
@@ -224,7 +225,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 - 中文名：**数据穿梭**
 - 英文名：**DataShuttle**
-- 版本：**1.1.1**
+- 版本：**1.1.2**
 - 程序集：`DataShuttle.dll`
 - Word 加载项 ProgID：`DataShuttle.AddIn`
 - 任务窗格 ProgID：`DataShuttle.PaneHost`
