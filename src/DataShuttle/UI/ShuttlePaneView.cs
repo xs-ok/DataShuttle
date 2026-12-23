@@ -262,16 +262,26 @@ namespace DataShuttle.UI
             base.OnPaint(e);
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var logo = new Rectangle(Theme.Px(16), Theme.Px(14), Theme.Px(38), Theme.Px(38));
-            using (var path = Theme.RoundRect(logo, Theme.Px(12)))
-            using (var brush = new LinearGradientBrush(logo, Theme.Primary, Color.FromArgb(14, 165, 233), 45f))
+            Bitmap logo = BrandAssets.Logo;
+            if (logo != null)
             {
-                g.FillPath(brush, path);
-            }
-            using (var glyph = Theme.Font(15.5f, FontStyle.Bold))
-            {
-                TextRenderer.DrawText(g, "数", glyph, logo, Color.White,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                // Fit the tall ribbon mark in the left side of the existing 64-DIP header.
+                // The source asset already includes a small transparent safety margin.
+                var slot = new RectangleF(Theme.Px(14), Theme.Px(8), Theme.Px(42), Theme.Px(48));
+                float logoHeight = slot.Height;
+                float logoWidth = logoHeight * logo.Width / logo.Height;
+                var destination = new RectangleF(
+                    slot.X + (slot.Width - logoWidth) / 2f,
+                    slot.Y,
+                    logoWidth,
+                    logoHeight);
+                var oldInterpolation = g.InterpolationMode;
+                var oldOffset = g.PixelOffsetMode;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImage(logo, destination);
+                g.InterpolationMode = oldInterpolation;
+                g.PixelOffsetMode = oldOffset;
             }
             using (var titleFont = Theme.Font(16f, FontStyle.Bold))
             {

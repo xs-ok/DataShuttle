@@ -42,6 +42,7 @@ foreach ($script in @('install.ps1', 'uninstall.ps1')) {
 
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $distRoot '使用说明.md') -Force
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $distRoot 'README.md') -Force
+Copy-Item -LiteralPath (Join-Path $root 'src\DataShuttle\UI\Icons\LICENSE-tabler.txt') -Destination (Join-Path $distRoot 'LICENSE-tabler.txt') -Force
 foreach ($name in @('示例数据.xlsx', '示例报告（待插入）.docx', '示例报告（已填充）.docx')) {
     $source = Join-Path $root "samples\$name"
     if (-not (Test-Path -LiteralPath $source)) { throw "缺少示例文件：$source" }
@@ -54,7 +55,7 @@ if (Test-Path $docsSource) {
     }
 }
 
-$zipPath = Join-Path $root 'dist\DataShuttle-Windows-v1.1.2.zip'
+$zipPath = Join-Path $root 'dist\DataShuttle-Windows-v1.2.0.zip'
 if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(

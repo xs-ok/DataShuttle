@@ -11,9 +11,11 @@
 
 ## 图标
 
-- 缺少图标时，优先到 [Tabler Icons](https://tabler.io/icons) 搜索和选用。
+- 缺少图标时，可从以下两个来源按需搜索和选用：
+  - [Tabler Icons](https://tabler.io/icons)：线性图标，风格统一。
+  - [IconPark](https://iconpark.oceanengine.com/official)：支持带颜色配置，适合需要实心、彩色或强调状态的图标，可按需要调整图标颜色。
 - 搜索关键词使用英文，例如 `database`、`refresh`、`history`、`table`、`help`、`arrow-exchange`。
-- 可以根据界面主题修改图标的描边或填充颜色。当前配色定义在 [`src/DataShuttle/UI/Theme.cs`](src/DataShuttle/UI/Theme.cs)，主色为 `#2563EB`。
+- 可以根据界面主题修改图标的描边或填充颜色，使两个来源的图标保持统一的视觉风格。当前配色定义在 [`src/DataShuttle/UI/Theme.cs`](src/DataShuttle/UI/Theme.cs)，主色为 `#2563EB`。
 - 使用第三方图标时遵守其开源许可。
 
 ## 行尾与版本管理
