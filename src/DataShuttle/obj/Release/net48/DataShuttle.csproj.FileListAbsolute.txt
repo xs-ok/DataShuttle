@@ -1,0 +1,14 @@
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\DataShuttle.dll
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\DataShuttle.pdb
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\extensibility.dll
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\Microsoft.Office.Interop.Excel.dll
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\Microsoft.Office.Interop.Word.dll
+D:\GitCode\DataShuttle\src\DataShuttle\bin\Release\net48\OFFICE.DLL
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.csproj.AssemblyReference.cache
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.GeneratedMSBuildEditorConfig.editorconfig
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.AssemblyInfoInputs.cache
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.AssemblyInfo.cs
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.csproj.CoreCompileInputs.cache
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShut.325F4219.Up2Date
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.dll
+D:\GitCode\DataShuttle\src\DataShuttle\obj\Release\net48\DataShuttle.pdb
