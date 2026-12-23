@@ -346,7 +346,7 @@ namespace DataShuttle
                 try { _app.ScreenUpdating = previousScreenUpdating; } catch { }
                 // Reuse the state and usage counts already produced by the update, instead
                 // of reopening the document state and scanning all content controls again.
-                ShowPaneWithSnapshot("history", result.State, result.UsageCounts);
+                ShowPaneWithSnapshot("history", result.State, result.UsageCounts, result.ReferenceColors);
                 string message;
                 if (result.Record.IsImport)
                 {
@@ -469,7 +469,7 @@ namespace DataShuttle
                 "2. 在Word中点击“选择Excel”，选择工作簿；可在右侧数据窗格的“工作表”列表中选择工作表，或点击功能区的“切换Sheet”。点击“更新数据”读取已保存的Excel数据。\n\n" +
                 "3. 把光标放在需要填写的位置，在右侧数据窗格中双击数据卡片的数值，即可插入引用。双击数据名称可在各个使用位置之间定位。\n\n" +
                 "4. 在Excel中修改并保存工作簿，回到Word点击“更新数据”。所有通过插件插入的引用会一起更新，手填的数字不会被改动。\n\n" +
-                "5. 右键单击数据卡片可设置固定颜色。“突出显示”把所有非固定引用的颜色变为蓝色；“一键黑色”恢复为黑色，都不会解除关联。\n\n" +
+                "5. 数据卡片右侧是字体颜色按钮：单击可应用当前颜色并固定，双击可打开色盘选择颜色；也可右键设置或清除固定颜色。“突出显示”把所有非固定引用的颜色变为蓝色；“一键黑色”恢复为黑色，都不会解除关联。\n\n" +
                 "提示：只有通过本插件插入的引用才会联动更新；引用数据保存在当前Word文档中，请使用 .docx 或 .docm 保存。";
             MessageBox.Show(text, "数据穿梭 · 使用说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -491,11 +491,12 @@ namespace DataShuttle
             _view.ShowTab(tab);
         }
 
-        private void ShowPaneWithSnapshot(string tab, DocumentState state, Dictionary<string, int> usageCounts)
+        private void ShowPaneWithSnapshot(string tab, DocumentState state, Dictionary<string, int> usageCounts,
+            Dictionary<string, Color> referenceColors)
         {
             EnsurePane();
             if (_view == null) throw new ShuttleException("任务窗格尚未就绪，请稍后重试。");
-            _view.ApplySnapshot(state, usageCounts);
+            _view.ApplySnapshot(state, usageCounts, referenceColors);
             _view.ShowTab(tab);
         }
 

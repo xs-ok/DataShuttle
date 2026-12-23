@@ -155,6 +155,7 @@ namespace DataShuttle
         public DocumentState State;
         public bool UsedCache;
         public Dictionary<string, int> UsageCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        public Dictionary<string, Color> ReferenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
     }
 
     /// <summary>

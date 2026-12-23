@@ -36,8 +36,9 @@ namespace DataShuttle.UI
             { "DS_ShowData", new IconSpec { GlyphFile = "layout-dashboard.png", Top = Color.FromArgb(14, 165, 233), Bottom = Color.FromArgb(3, 105, 161) } },
             // Source: https://tabler.io/icons/icon/history
             { "DS_ShowHistory", new IconSpec { GlyphFile = "history.png", Top = Color.FromArgb(45, 212, 191), Bottom = Color.FromArgb(13, 148, 136) } },
-            // Source: https://tabler.io/icons/icon/highlight
-            { "DS_Highlight", new IconSpec { GlyphFile = "highlight.png", Top = Color.FromArgb(245, 158, 11), Bottom = Color.FromArgb(217, 119, 6) } },
+            // Same glyph as one-click black; only the tile colour differs. The blue
+            // matches the colour applied by "highlight" (Theme.Highlight).
+            { "DS_Highlight", new IconSpec { GlyphFile = "text-color.png", Top = Theme.Highlight, Bottom = Theme.Highlight } },
             // Source: https://tabler.io/icons/icon/text-color
             { "DS_Black", new IconSpec { GlyphFile = "text-color.png", Top = Color.FromArgb(71, 85, 105), Bottom = Color.FromArgb(30, 41, 59) } },
             // Source: https://tabler.io/icons/icon/help-circle

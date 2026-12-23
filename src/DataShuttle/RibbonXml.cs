@@ -16,10 +16,10 @@ namespace DataShuttle
                     "screentip=\"切换到下一张工作表\" supertip=\"在当前Excel工作簿的工作表之间依次切换。也可以在右侧数据窗格的工作表列表中选择。\"/>" +
                 "</group>" +
                 "<group id=\"DS_DataGroup\" label=\"数据\">" +
-                  "<button id=\"DS_Update\" label=\"更新数据\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
-                    "screentip=\"读取Excel并一键更新文档\" supertip=\"读取Excel工作簿的已保存版本，更新文档中所有关联的引用，并在任务窗格中显示更新记录。\"/>" +
                   "<button id=\"DS_ShowData\" label=\"数据窗格\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
                     "screentip=\"打开数据窗格\" supertip=\"打开数据窗格。双击名称定位使用位置，双击数值插入到当前光标处。\"/>" +
+                  "<button id=\"DS_Update\" label=\"更新数据\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
+                    "screentip=\"读取Excel并一键更新文档\" supertip=\"读取Excel工作簿的已保存版本，更新文档中所有关联的引用，并在任务窗格中显示更新记录。\"/>" +
                   "<button id=\"DS_ShowHistory\" label=\"更新记录\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
                     "screentip=\"查看更新记录\" supertip=\"查看每次更新中哪些数据发生变化，以及变化前后的值。\"/>" +
                 "</group>" +

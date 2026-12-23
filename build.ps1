@@ -55,7 +55,7 @@ if (Test-Path $docsSource) {
     }
 }
 
-$zipPath = Join-Path $root 'dist\DataShuttle-Windows-v1.2.0.zip'
+$zipPath = Join-Path $root 'dist\DataShuttle-Windows-v1.4.0.zip'
 if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(

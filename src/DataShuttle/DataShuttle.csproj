@@ -11,8 +11,8 @@
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>DataShuttle.snk</AssemblyOriginatorKeyFile>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.2.0</Version>
-    <FileVersion>1.2.0.0</FileVersion>
+    <Version>1.4.0</Version>
+    <FileVersion>1.4.0.0</FileVersion>
     <Company>DataShuttle</Company>
     <Product>数据穿梭</Product>
     <AssemblyTitle>数据穿梭 - Word与Excel数据联动插件</AssemblyTitle>

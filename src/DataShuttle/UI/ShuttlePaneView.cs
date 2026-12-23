@@ -17,15 +17,16 @@ namespace DataShuttle.UI
     [ClassInterface(ClassInterfaceType.AutoDispatch)]
     public sealed class ShuttlePaneView : UserControl
     {
-        private const string HintText = "双击名称定位使用位置  ·  双击数值插入引用";
         private AddIn _addin;
         private DocumentState _state = new DocumentState();
         private Dictionary<string, int> _counts = new Dictionary<string, int>();
+        private Dictionary<string, Color> _referenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _lastOrdinals = new Dictionary<string, int>();
 
         private CardPanel _sourceCard;
-        private Label _sourceTitle, _lastUpdatedLabel, _workbookLabel, _sheetLabel, _summaryLabel, _historyIntro, _hintLabel;
-        private TextButton _chooseLink, _highlightLink, _blackLink;
+        private Label _sourceTitle, _lastUpdatedLabel, _workbookLabel, _sheetLabel, _summaryLabel, _historyIntro;
+        private TextButton _chooseLink;
+        private RoundedButton _highlightLink, _blackLink;
         private SelectorButton _sheetSelector;
         private RoundedButton _updateButton;
         private TabButton _tabData, _tabHistory;
@@ -36,6 +37,7 @@ namespace DataShuttle.UI
         private EmptyStatePanel _dataEmpty, _historyEmpty;
         private StatusBanner _statusBanner;
         private ToolTip _toolTip;
+        private ColorPaletteForm _activePalette;
         private bool _suppressSheetNotify;
         private bool _snapshotApplied;
         private string _activeTab = "data";
@@ -157,22 +159,25 @@ namespace DataShuttle.UI
 
             _summaryLabel = MakeLabel("共 0 项 · 0 处引用", Theme.Font(8.2f), Theme.TextSecondary);
             _summaryLabel.AutoEllipsis = true;
+            _summaryLabel.BackColor = Theme.Background;
             _dataPage.Controls.Add(_summaryLabel);
 
-            _highlightLink = new TextButton
+            _highlightLink = new RoundedButton
             {
-                Text = "突出显示", Font = Theme.Font(8.1f), BackColor = Theme.Background,
-                TextColor = Theme.Primary, HoverTextColor = Theme.PrimaryDark,
-                HoverBackColor = Theme.PrimarySoft, CornerRadius = 7
+                Text = "突出显示", Font = Theme.Font(8.1f, FontStyle.Bold), BackColor = Theme.Background,
+                NormalFill = Theme.PrimarySoft, HoverFill = Theme.PrimarySoftStrong,
+                PressFill = Color.FromArgb(191, 219, 254), ButtonTextColor = Theme.PrimaryDark,
+                OutlineColor = Color.FromArgb(191, 219, 254), ShowBorder = true, CornerRadius = 7
             };
             _highlightLink.Click += delegate { RunGuarded(delegate { if (_addin != null) _addin.HighlightFromPane(); }); };
             _dataPage.Controls.Add(_highlightLink);
 
-            _blackLink = new TextButton
+            _blackLink = new RoundedButton
             {
-                Text = "一键黑色", Font = Theme.Font(8.1f), BackColor = Theme.Background,
-                TextColor = Theme.Primary, HoverTextColor = Theme.PrimaryDark,
-                HoverBackColor = Theme.PrimarySoft, CornerRadius = 7
+                Text = "一键黑色", Font = Theme.Font(8.1f, FontStyle.Bold), BackColor = Theme.Background,
+                NormalFill = Theme.PrimarySoft, HoverFill = Theme.PrimarySoftStrong,
+                PressFill = Color.FromArgb(191, 219, 254), ButtonTextColor = Theme.PrimaryDark,
+                OutlineColor = Color.FromArgb(191, 219, 254), ShowBorder = true, CornerRadius = 7
             };
             _blackLink.Click += delegate { RunGuarded(delegate { if (_addin != null) _addin.BlackFromPane(); }); };
             _dataPage.Controls.Add(_blackLink);
@@ -180,6 +185,8 @@ namespace DataShuttle.UI
             _dataList = new DataListBox { BackColor = Theme.Background };
             _dataList.DataDoubleClicked += OnDataDoubleClicked;
             _dataList.ContextRequested += OnDataContextRequested;
+            _dataList.ColorApplyRequested += OnDataColorApplyRequested;
+            _dataList.ColorPickerRequested += OnDataColorPickerRequested;
             _dataPage.Controls.Add(_dataList);
 
             _dataEmpty = new EmptyStatePanel
@@ -214,10 +221,6 @@ namespace DataShuttle.UI
 
             _statusBanner = new StatusBanner { Visible = false };
             Controls.Add(_statusBanner);
-
-            _hintLabel = MakeLabel(HintText, Theme.Font(8.0f), Theme.TextMuted);
-            _hintLabel.TextAlign = ContentAlignment.MiddleCenter;
-            Controls.Add(_hintLabel);
 
             _tabData.Active = true;
             _dataPage.BringToFront();
@@ -291,7 +294,7 @@ namespace DataShuttle.UI
             }
             using (var subtitleFont = Theme.Font(8.4f))
             {
-                TextRenderer.DrawText(g, "Excel数据，一键同步到Word", subtitleFont,
+                TextRenderer.DrawText(g, "数据穿梭，一键成章", subtitleFont,
                     new Rectangle(Theme.Px(65), Theme.Px(38), Theme.Px(270), Theme.Px(18)), Theme.TextSecondary,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
@@ -322,14 +325,13 @@ namespace DataShuttle.UI
             y += Theme.Px(40);
 
             int contentTop = y + Theme.Px(4);
-            int hintHeight = Theme.Px(24);
-            int footerHeight = hintHeight + Theme.Px(4);
             bool showStatus = !string.IsNullOrEmpty(_statusBanner.MessageText);
-            if (showStatus) footerHeight += Theme.Px(46);
-            _hintLabel.SetBounds(0, height - hintHeight - Theme.Px(4), width, hintHeight);
+            int bottomGap = Theme.Px(8);
+            int statusHeight = Theme.Px(40);
+            int footerHeight = bottomGap + (showStatus ? statusHeight + Theme.Px(6) : 0);
             if (showStatus)
-                _statusBanner.SetBounds(margin, height - hintHeight - Theme.Px(4) - Theme.Px(44),
-                    Math.Max(Theme.Px(50), width - margin * 2), Theme.Px(38));
+                _statusBanner.SetBounds(margin, height - bottomGap - statusHeight,
+                    Math.Max(Theme.Px(50), width - margin * 2), statusHeight);
             int contentHeight = Math.Max(Theme.Px(40), height - contentTop - footerHeight);
             _contentPanel.SetBounds(0, contentTop, width, contentHeight);
             LayoutDataPage();
@@ -342,10 +344,10 @@ namespace DataShuttle.UI
             int height = _dataPage.ClientSize.Height;
             if (width < Theme.Px(50) || height < Theme.Px(20)) return;
             _searchBox.SetBounds(Theme.Px(14), Theme.Px(4), Math.Max(Theme.Px(60), width - Theme.Px(28)), Theme.Px(38));
-            _summaryLabel.SetBounds(Theme.Px(16), Theme.Px(46), Math.Max(Theme.Px(40), width - Theme.Px(16 + 14 + 126)), Theme.Px(24));
             int right = width - Theme.Px(14);
-            _blackLink.SetBounds(right - Theme.Px(58), Theme.Px(46), Theme.Px(58), Theme.Px(24));
-            _highlightLink.SetBounds(right - Theme.Px(58 + 62), Theme.Px(46), Theme.Px(58), Theme.Px(24));
+            _blackLink.SetBounds(right - Theme.Px(64), Theme.Px(46), Theme.Px(64), Theme.Px(26));
+            _highlightLink.SetBounds(right - Theme.Px(64) - Theme.Px(6) - Theme.Px(64), Theme.Px(46), Theme.Px(64), Theme.Px(26));
+            _summaryLabel.SetBounds(Theme.Px(16), Theme.Px(46), Math.Max(Theme.Px(40), _highlightLink.Left - Theme.Px(8) - Theme.Px(16)), Theme.Px(26));
             int listTop = Theme.Px(80);
             int listHeight = Math.Max(Theme.Px(30), height - listTop);
             _dataList.SetBounds(0, listTop, width, listHeight);
@@ -369,6 +371,7 @@ namespace DataShuttle.UI
             if (_addin == null) _addin = AddIn.Current;
             var state = new DocumentState();
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var referenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
             string error = null;
             try
             {
@@ -376,7 +379,7 @@ namespace DataShuttle.UI
                 if (doc != null && _addin.Engine != null)
                 {
                     state = _addin.Engine.LoadState(doc);
-                    counts = _addin.Engine.GetUsageCounts(doc, state);
+                    counts = _addin.Engine.GetUsageCounts(doc, state, out referenceColors);
                 }
             }
             catch (Exception ex)
@@ -385,7 +388,7 @@ namespace DataShuttle.UI
                 Diagnostics.Error("RefreshFromDocument", ex);
             }
 
-            ApplySnapshot(state, counts);
+            ApplySnapshot(state, counts, referenceColors);
             if (!string.IsNullOrEmpty(error))
             {
                 _lastErrorMessage = error;
@@ -398,15 +401,18 @@ namespace DataShuttle.UI
         /// Renders an already loaded state and usage-count snapshot. Used immediately after an
         /// update so the UI does not reopen the document variables or rescan content controls.
         /// </summary>
-        internal void ApplySnapshot(DocumentState state, Dictionary<string, int> counts)
+        internal void ApplySnapshot(DocumentState state, Dictionary<string, int> counts,
+            Dictionary<string, Color> referenceColors = null)
         {
             if (_disposed || IsDisposed) return;
             if (_addin == null) _addin = AddIn.Current;
             if (state == null) state = new DocumentState();
             if (counts == null) counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (referenceColors == null) referenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
             _snapshotApplied = true;
             _state = state;
             _counts = counts;
+            _referenceColors = referenceColors;
             _lastErrorMessage = "";
 
             _workbookLabel.Text = state.HasSource ? state.WorkbookName : "尚未选择Excel工作簿";
@@ -428,7 +434,7 @@ namespace DataShuttle.UI
 
             _tabData.BadgeText = state.Items.Count > 0 ? state.Items.Count.ToString() : "";
             _tabHistory.BadgeText = state.History.Count > 0 ? state.History.Count.ToString() : "";
-            _dataList.SetItems(state.Items, counts, _searchBox.SearchText);
+            _dataList.SetItems(state.Items, counts, _referenceColors, _searchBox.SearchText);
             _historyList.SetRecords(state.History);
             UpdateDataVisibility();
             UpdateSummary();
@@ -543,6 +549,32 @@ namespace DataShuttle.UI
             else InsertItem(e.Item);
         }
 
+        private void OnDataColorApplyRequested(object sender, DataColorEventArgs e)
+        {
+            if (_addin == null || e == null || e.Item == null) return;
+            Color color = e.Color;
+            RunGuarded(delegate
+            {
+                _addin.SetFixedColor(e.Item.Id, color);
+                SetStatus("已为“" + e.Item.Name + "”应用当前字体颜色并固定，不受突出显示和一键黑色控制。", false);
+            });
+        }
+
+        private void OnDataColorPickerRequested(object sender, DataColorEventArgs e)
+        {
+            if (e == null || e.Item == null) return;
+            PickFixedColor(e.Item, e.Color, e.ScreenPoint);
+        }
+
+        private Color GetDisplayColor(DataItem item)
+        {
+            var fixedColor = item.GetFixedColor();
+            if (fixedColor.HasValue) return fixedColor.Value;
+            Color actual;
+            if (_referenceColors.TryGetValue(item.Id, out actual)) return actual;
+            return Color.Black;
+        }
+
         private void LocateItem(DataItem item)
         {
             RunGuarded(delegate
@@ -586,7 +618,15 @@ namespace DataShuttle.UI
             menu.Items.Add(insert);
             menu.Items.Add(new ToolStripSeparator());
             var setColor = new ToolStripMenuItem(item.HasFixedColor ? "更改固定颜色…" : "设置固定颜色…");
-            setColor.Click += delegate { PickFixedColor(item); };
+            setColor.Click += delegate
+            {
+                Point screenPoint = e.ScreenPoint;
+                try
+                {
+                    BeginInvoke(new Action(delegate { PickFixedColor(item, GetDisplayColor(item), screenPoint); }));
+                }
+                catch { }
+            };
             menu.Items.Add(setColor);
             if (item.HasFixedColor)
             {
@@ -609,23 +649,82 @@ namespace DataShuttle.UI
             menu.Show(e.ScreenPoint);
         }
 
-        private void PickFixedColor(DataItem item)
+        private void PickFixedColor(DataItem item, Color initialColor, Point screenPoint)
         {
-            using (var dialog = new ColorDialog())
+            CloseActivePalette();
+            ColorPaletteForm palette = new ColorPaletteForm(initialColor, screenPoint);
+            palette.ColorSelected += delegate(object sender, ColorPaletteSelectedEventArgs args)
             {
-                dialog.AllowFullOpen = true;
-                dialog.FullOpen = true;
-                dialog.AnyColor = true;
-                dialog.SolidColorOnly = false;
-                dialog.Color = item.GetFixedColor() ?? Theme.Highlight;
-                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
-                Color chosen = dialog.Color;
+                if (_addin == null || item == null || args == null) return;
                 RunGuarded(delegate
                 {
-                    _addin.SetFixedColor(item.Id, chosen);
-                    SetStatus("已为“" + item.Name + "”设置固定颜色。突出显示和一键黑色不会改变它。", false);
+                    if (args.Automatic)
+                    {
+                        _addin.SetFixedColor(item.Id, null);
+                        SetStatus("已为“" + item.Name + "”恢复自动字体颜色。", false);
+                    }
+                    else
+                    {
+                        _addin.SetFixedColor(item.Id, args.Color);
+                        SetStatus("已为“" + item.Name + "”设置固定颜色。突出显示和一键黑色不会改变它。", false);
+                    }
                 });
+            };
+            palette.FormClosed += delegate
+            {
+                if (ReferenceEquals(_activePalette, palette)) _activePalette = null;
+                try { palette.Dispose(); } catch { }
+            };
+            _activePalette = palette;
+            try
+            {
+                IWin32Window owner = null;
+                try
+                {
+                    if (_addin != null && _addin.WordApplication != null)
+                    {
+                        var window = _addin.WordApplication.ActiveWindow;
+                        if (window != null) owner = new WindowOwner(new IntPtr(window.Hwnd));
+                    }
+                }
+                catch { }
+                if (owner != null)
+                    palette.Show(owner);
+                else
+                {
+                    palette.TopMost = true;
+                    palette.Show();
+                }
+                palette.Activate();
             }
+            catch (Exception ex)
+            {
+                if (ReferenceEquals(_activePalette, palette)) _activePalette = null;
+                try { palette.Dispose(); } catch { }
+                if (_addin != null) _addin.HandleUiException("ShowColorPalette", ex);
+            }
+        }
+
+        private void CloseActivePalette()
+        {
+            ColorPaletteForm palette = _activePalette;
+            _activePalette = null;
+            if (palette == null) return;
+            try
+            {
+                if (!palette.IsDisposed)
+                {
+                    palette.Close();
+                    palette.Dispose();
+                }
+            }
+            catch { }
+        }
+
+        private sealed class WindowOwner : IWin32Window
+        {
+            public IntPtr Handle { get; private set; }
+            public WindowOwner(IntPtr handle) { Handle = handle; }
         }
 
         private void OnHistoryChangeClicked(object sender, HistoryChangeClickedEventArgs e)
@@ -655,6 +754,7 @@ namespace DataShuttle.UI
             if (disposing)
             {
                 _disposed = true;
+                CloseActivePalette();
                 try { if (_toolTip != null) _toolTip.Dispose(); } catch { }
             }
             base.Dispose(disposing);

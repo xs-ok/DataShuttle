@@ -91,13 +91,23 @@ namespace DataShuttle
 
         public Dictionary<string, int> GetUsageCounts(Word.Document doc, DocumentState state)
         {
+            Dictionary<string, Color> ignoredColors;
+            return GetUsageCounts(doc, state, out ignoredColors);
+        }
+
+        public Dictionary<string, int> GetUsageCounts(Word.Document doc, DocumentState state,
+            out Dictionary<string, Color> referenceColors)
+        {
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var item in state.Items) counts[item.Id] = 0;
+            referenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
             foreach (var reference in CollectReferences(doc))
             {
                 int count;
                 counts.TryGetValue(reference.DataId, out count);
                 counts[reference.DataId] = count + 1;
+                if (!referenceColors.ContainsKey(reference.DataId))
+                    referenceColors[reference.DataId] = ReadControlColor(reference.Control);
             }
             return counts;
         }
@@ -222,7 +232,8 @@ namespace DataShuttle
             int referencesUpdated;
             int unresolvedReferences;
             Dictionary<string, int> usageCounts;
-            ApplyValuesToDocument(doc, state, out referencesUpdated, out unresolvedReferences, out usageCounts);
+            Dictionary<string, Color> referenceColors;
+            ApplyValuesToDocument(doc, state, out referencesUpdated, out unresolvedReferences, out usageCounts, out referenceColors);
             record.ReferencesUpdated = referencesUpdated;
             record.ValuesUpdated = record.Changes.Count;
 
@@ -238,7 +249,8 @@ namespace DataShuttle
                 State = state,
                 RowCount = snapshot.Rows.Count,
                 UsedCache = false,
-                UsageCounts = usageCounts
+                UsageCounts = usageCounts,
+                ReferenceColors = referenceColors
             };
             result.Warnings.AddRange(snapshot.Warnings);
             return result;
@@ -260,7 +272,8 @@ namespace DataShuttle
             int referencesUpdated;
             int unresolvedReferences;
             Dictionary<string, int> usageCounts;
-            ApplyValuesToDocument(doc, state, out referencesUpdated, out unresolvedReferences, out usageCounts);
+            Dictionary<string, Color> referenceColors;
+            ApplyValuesToDocument(doc, state, out referencesUpdated, out unresolvedReferences, out usageCounts, out referenceColors);
             record.ReferencesUpdated = referencesUpdated;
             record.ValuesUpdated = 0;
 
@@ -276,16 +289,18 @@ namespace DataShuttle
                 State = state,
                 RowCount = state.Items.Count,
                 UsedCache = true,
-                UsageCounts = usageCounts
+                UsageCounts = usageCounts,
+                ReferenceColors = referenceColors
             };
         }
 
         public int ApplyValuesToDocument(Word.Document doc, DocumentState state, out int referencesUpdated, out int unresolvedReferences,
-            out Dictionary<string, int> usageCounts)
+            out Dictionary<string, int> usageCounts, out Dictionary<string, Color> referenceColors)
         {
             int updated = 0;
             int unresolved = 0;
             usageCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            referenceColors = new Dictionary<string, Color>(StringComparer.Ordinal);
             foreach (var item in state.Items) usageCounts[item.Id] = 0;
 
             // One scan gives both the controls to update and the usage counts returned to
@@ -296,18 +311,37 @@ namespace DataShuttle
                 usageCounts.TryGetValue(reference.DataId, out count);
                 usageCounts[reference.DataId] = count + 1;
 
+                bool firstColorForItem = !referenceColors.ContainsKey(reference.DataId);
                 DataItem item = state.FindById(reference.DataId);
                 if (item == null)
                 {
                     unresolved++;
-                    continue;
                 }
-                if (item.Missing) continue;
-                if (SetControlText(reference.Control, item.Value ?? "", item.GetFixedColor())) updated++;
+                else if (!item.Missing)
+                {
+                    if (SetControlText(reference.Control, item.Value ?? "", item.GetFixedColor())) updated++;
+                }
+                // Read the actual colour from the first reference after it has been
+                // updated, so the card's colour button reflects Word's real formatting.
+                if (firstColorForItem)
+                    referenceColors[reference.DataId] = ReadControlColor(reference.Control);
             }
             referencesUpdated = updated;
             unresolvedReferences = unresolved;
             return updated;
+        }
+
+        private static Color ReadControlColor(Word.ContentControl control)
+        {
+            try
+            {
+                int ole = Convert.ToInt32(control.Range.Font.Color);
+                // wdColorAutomatic is negative; treat it as Word's default black.
+                if (ole < 0) return Color.Black;
+                Color translated = ColorTranslator.FromOle(ole);
+                return Color.FromArgb(255, translated.R, translated.G, translated.B);
+            }
+            catch { return Color.Black; }
         }
 
         /// <summary>Inserts a reference at the current caret. Returns the data id inserted.</summary>
