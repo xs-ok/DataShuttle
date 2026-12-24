@@ -11,7 +11,7 @@ namespace DataShuttle
     /// <summary>
     /// Stores the document's Shuttle catalogue inside native Word document variables.
     /// The JSON is UTF-8, deflated and base64 encoded, then split into chunks because a
-    /// Word variable has a finite string length. This travels with the .docx and needs
+    /// Word variable has a finite string length. This travels with the Word document and needs
     /// no external database.
     /// </summary>
     public static class DocumentStore

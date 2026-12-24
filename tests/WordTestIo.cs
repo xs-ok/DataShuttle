@@ -26,4 +26,9 @@ public static class WordTestIo
     {
         return ((Word.Application)application).Documents.Open(path);
     }
+
+    public static void SetCompatibilityMode(object document, int mode)
+    {
+        ((Word.Document)document).SetCompatibilityMode(mode);
+    }
 }

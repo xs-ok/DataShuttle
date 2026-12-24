@@ -417,25 +417,25 @@ namespace DataShuttle
 
         internal void HighlightFromPane()
         {
-            var doc = RequireActiveDocument();
-            int count = _engine.Highlight(doc);
-            SafeRefreshPane();
-            string message = count == 0 ? "文档中还没有可突出显示的引用。请先从数据窗格插入引用。" : "已突出显示 " + count + " 处引用。";
-            SetWordStatus("数据穿梭：" + message);
-            if (_view != null) _view.SetStatus(message, false);
+            HighlightFromButton();
         }
 
         internal void BlackFromPane()
         {
-            var doc = RequireActiveDocument();
-            int count = _engine.MakeBlack(doc);
-            SafeRefreshPane();
-            string message = count == 0 ? "文档中还没有可恢复为黑色的引用。" : "已将 " + count + " 处引用恢复为黑色，关联仍然保留。";
-            SetWordStatus("数据穿梭：" + message);
-            if (_view != null) _view.SetStatus(message, false);
+            BlackFromButton();
         }
 
         private void HighlightFromRibbon()
+        {
+            HighlightFromButton();
+        }
+
+        private void BlackFromRibbon()
+        {
+            BlackFromButton();
+        }
+
+        private void HighlightFromButton()
         {
             var doc = RequireActiveDocument();
             int count = _engine.Highlight(doc);
@@ -445,10 +445,9 @@ namespace DataShuttle
                 : "已突出显示 " + count + " 处引用。手动填写的内容不受影响；设置了固定颜色的数据保持自己的颜色。";
             SetWordStatus("数据穿梭：" + message);
             if (_view != null) _view.SetStatus(message, false);
-            else MessageBox.Show(message, "数据穿梭", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void BlackFromRibbon()
+        private void BlackFromButton()
         {
             var doc = RequireActiveDocument();
             int count = _engine.MakeBlack(doc);
@@ -458,7 +457,6 @@ namespace DataShuttle
                 : "已将 " + count + " 处引用恢复为黑色，与Excel的关联仍然保留。固定颜色的数据不受影响。";
             SetWordStatus("数据穿梭：" + message);
             if (_view != null) _view.SetStatus(message, false);
-            else MessageBox.Show(message, "数据穿梭", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ShowHelp()
@@ -470,7 +468,7 @@ namespace DataShuttle
                 "3. 把光标放在需要填写的位置，在右侧数据窗格中双击数据卡片的数值，即可插入引用。双击数据名称可在各个使用位置之间定位。\n\n" +
                 "4. 在Excel中修改并保存工作簿，回到Word点击“更新数据”。所有通过插件插入的引用会一起更新，手填的数字不会被改动。\n\n" +
                 "5. 数据卡片右侧是字体颜色按钮：单击可应用当前颜色并固定，双击可打开色盘选择颜色；也可右键设置或清除固定颜色。“突出显示”把所有非固定引用的颜色变为蓝色；“一键黑色”恢复为黑色，都不会解除关联。\n\n" +
-                "提示：只有通过本插件插入的引用才会联动更新；引用数据保存在当前Word文档中，请使用 .docx 或 .docm 保存。";
+                "提示：只有通过本插件插入的引用才会联动更新；引用数据保存在当前Word文档中，可保存为 .docx、.docm 或旧版 .doc。";
             MessageBox.Show(text, "数据穿梭 · 使用说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

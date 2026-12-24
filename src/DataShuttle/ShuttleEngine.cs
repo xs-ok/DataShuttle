@@ -7,11 +7,13 @@ using Word = Microsoft.Office.Interop.Word;
 namespace DataShuttle
 {
     /// <summary>
-    /// The document-facing logic. Every value that belongs to Excel is a rich-text
-    /// ContentControl tagged with a stable data id. Updates always go through that id,
-    /// never through Find &amp; Replace, so a manually typed equal value stays untouched.
+    /// The document-facing logic. In .docx/.docm every Excel value is a rich-text
+    /// ContentControl tagged with a stable data id; legacy binary .doc uses
+    /// DOCVARIABLE fields carrying the same id (see ShuttleEngine.Legacy.cs).
+    /// Updates always go through that id, never through Find &amp; Replace, so a
+    /// manually typed equal value stays untouched.
     /// </summary>
-    public sealed class ShuttleEngine : IDisposable
+    public sealed partial class ShuttleEngine : IDisposable
     {
         public static readonly Color HighlightColor = Color.FromArgb(20, 115, 230);
         private const int MaxHistory = 60;
@@ -52,6 +54,19 @@ namespace DataShuttle
         public List<ReferenceInfo> CollectReferences(Word.Document doc)
         {
             RequireDocument(doc);
+            var result = new List<ReferenceInfo>();
+            // Binary .doc cannot contain content controls. OOXML documents also
+            // accept DOCVARIABLE fields so legacy refs survive .doc -> .docx
+            // conversion and can coexist with newly inserted content controls.
+            if (!IsLegacyDocument(doc))
+                result.AddRange(CollectContentControlReferences(doc));
+            result.AddRange(CollectLegacyReferences(doc));
+            result.Sort((a, b) => a.Start.CompareTo(b.Start));
+            return result;
+        }
+
+        private List<ReferenceInfo> CollectContentControlReferences(Word.Document doc)
+        {
             var result = new List<ReferenceInfo>();
             Word.ContentControls controls = doc.ContentControls;
             try
@@ -107,7 +122,7 @@ namespace DataShuttle
                 counts.TryGetValue(reference.DataId, out count);
                 counts[reference.DataId] = count + 1;
                 if (!referenceColors.ContainsKey(reference.DataId))
-                    referenceColors[reference.DataId] = ReadControlColor(reference.Control);
+                    referenceColors[reference.DataId] = ReadReferenceColor(reference);
             }
             return counts;
         }
@@ -319,23 +334,39 @@ namespace DataShuttle
                 }
                 else if (!item.Missing)
                 {
-                    if (SetControlText(reference.Control, item.Value ?? "", item.GetFixedColor())) updated++;
+                    bool changed = reference.Field != null
+                        ? SetLegacyFieldText(doc, reference.Field, item)
+                        : SetControlText(reference.Control, item.Value ?? "", item.GetFixedColor());
+                    if (changed) updated++;
                 }
                 // Read the actual colour from the first reference after it has been
                 // updated, so the card's colour button reflects Word's real formatting.
                 if (firstColorForItem)
-                    referenceColors[reference.DataId] = ReadControlColor(reference.Control);
+                    referenceColors[reference.DataId] = ReadReferenceColor(reference);
             }
             referencesUpdated = updated;
             unresolvedReferences = unresolved;
             return updated;
         }
 
-        private static Color ReadControlColor(Word.ContentControl control)
+        private static Word.Range GetReferenceRange(ReferenceInfo reference)
         {
+            if (reference == null) return null;
+            if (reference.Field != null) return reference.Field.Result;
+            return reference.Control == null ? null : reference.Control.Range;
+        }
+
+        private static Color ReadReferenceColor(ReferenceInfo reference)
+        {
+            return ReadRangeColor(GetReferenceRange(reference));
+        }
+
+        private static Color ReadRangeColor(Word.Range range)
+        {
+            if (range == null) return Color.Black;
             try
             {
-                int ole = Convert.ToInt32(control.Range.Font.Color);
+                int ole = Convert.ToInt32(range.Font.Color);
                 // wdColorAutomatic is negative; treat it as Word's default black.
                 if (ole < 0) return Color.Black;
                 Color translated = ColorTranslator.FromOle(ole);
@@ -376,7 +407,25 @@ namespace DataShuttle
                 insertion = selection.Range.Duplicate;
             }
             insertion.Collapse(Word.WdCollapseDirection.wdCollapseStart);
-            Word.ContentControl control = insertion.ContentControls.Add(Word.WdContentControlType.wdContentControlRichText);
+            if (IsLegacyDocument(doc))
+            {
+                InsertLegacyReference(doc, insertion, item);
+                return item.Id;
+            }
+            Word.ContentControl control;
+            try
+            {
+                // Try the normal OOXML carrier first, even if the document is in
+                // compatibility mode: some Word builds still allow content controls
+                // there. Only a rejected insertion falls back to a field.
+                control = insertion.ContentControls.Add(Word.WdContentControlType.wdContentControlRichText);
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Info("ContentControls.Add unavailable; falling back to DOCVARIABLE field: " + ex.Message);
+                InsertLegacyReference(doc, insertion, item);
+                return item.Id;
+            }
             control.Tag = item.Tag;
             control.Title = "数据穿梭：" + item.Name;
             control.Range.Text = item.Value ?? "";
@@ -406,7 +455,7 @@ namespace DataShuttle
             }
             int next = previousOrdinal + 1;
             if (next < 1 || next > matches.Count) next = 1;
-            Word.Range range = matches[next - 1].Control.Range;
+            Word.Range range = GetReferenceRange(matches[next - 1]);
             range.Select();
             try
             {
@@ -426,7 +475,7 @@ namespace DataShuttle
             {
                 DataItem item = state.FindById(reference.DataId);
                 if (item == null || item.HasFixedColor) continue;
-                ApplyColor(reference.Control.Range, HighlightColor);
+                ApplyColor(GetReferenceRange(reference), HighlightColor);
                 count++;
             }
             return count;
@@ -441,7 +490,7 @@ namespace DataShuttle
             {
                 DataItem item = state.FindById(reference.DataId);
                 if (item == null || item.HasFixedColor) continue;
-                ApplyColor(reference.Control.Range, Color.Black);
+                ApplyColor(GetReferenceRange(reference), Color.Black);
                 count++;
             }
             return count;
@@ -461,7 +510,7 @@ namespace DataShuttle
             foreach (var reference in CollectReferences(doc))
             {
                 if (reference.DataId != dataId) continue;
-                ApplyColor(reference.Control.Range, actual);
+                ApplyColor(GetReferenceRange(reference), actual);
                 count++;
             }
             return count;

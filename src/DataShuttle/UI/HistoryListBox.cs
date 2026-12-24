@@ -95,10 +95,18 @@ namespace DataShuttle.UI
             if (e.Index < 0 || e.Index >= Items.Count) return;
             var row = Items[e.Index] as HistoryRow;
             if (row == null) return;
-            Graphics g = e.Graphics;
+            DrawRow(e.Graphics, e.Bounds, e.Index);
+        }
+
+        private void DrawRow(Graphics g, Rectangle bounds, int index)
+        {
+            var row = Items[index] as HistoryRow;
+            if (row == null) return;
+            using (var background = new SolidBrush(BackColor))
+                g.FillRectangle(background, bounds);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            if (row is GroupRow) DrawGroup(g, e.Bounds, ((GroupRow)row).Record);
-            else DrawChange(g, e.Bounds, ((ChangeRow)row).Change, e.Index == _hoverIndex);
+            if (row is GroupRow) DrawGroup(g, bounds, ((GroupRow)row).Record);
+            else DrawChange(g, bounds, ((ChangeRow)row).Change, index == _hoverIndex);
         }
 
         private static void DrawGroup(Graphics g, Rectangle bounds, UpdateRecord record)
@@ -217,8 +225,7 @@ namespace DataShuttle.UI
                 Cursor = isChange ? Cursors.Hand : Cursors.Default;
                 // Only the old and new hovered rows need repainting. A full ListBox
                 // invalidation here causes all owner-drawn update cards to flicker.
-                InvalidateRow(previous);
-                InvalidateRow(next);
+                RepaintHover(previous, next);
             }
         }
 
@@ -229,6 +236,42 @@ namespace DataShuttle.UI
             if (rectangle.Width > 0 && rectangle.Height > 0) Invalidate(rectangle);
         }
 
+        /// <summary>
+        /// Synchronous direct repaint of only the old/new hovered rows. Native
+        /// ListBox invalidation erases and asynchronously redraws owner-drawn
+        /// rows, which shows up as hover flicker at high DPI even for a one-row
+        /// invalid rectangle. Scrolling and selection paint still use OnDrawItem.
+        /// </summary>
+        private void RepaintHover(int previous, int next)
+        {
+            if (!IsHandleCreated || IsDisposed || !Visible)
+            {
+                InvalidateRow(previous);
+                if (next != previous) InvalidateRow(next);
+                return;
+            }
+            bool ok = BlitRow(previous);
+            if (next != previous) ok &= BlitRow(next);
+            if (!ok)
+            {
+                InvalidateRow(previous);
+                if (next != previous) InvalidateRow(next);
+            }
+        }
+
+        private bool BlitRow(int index)
+        {
+            if (index < 0 || index >= Items.Count) return true;
+            var row = Items[index] as HistoryRow;
+            if (row == null) return true;
+            Rectangle bounds = GetItemRectangle(index);
+            Rectangle clip = Rectangle.Intersect(ClientRectangle, bounds);
+            if (clip.Width <= 0 || clip.Height <= 0) return true;
+            var local = new Rectangle(bounds.X - clip.X, bounds.Y - clip.Y, bounds.Width, bounds.Height);
+            return RowSurfacePainter.Blit(Handle, clip, BackColor,
+                delegate(Graphics g) { DrawRow(g, local, index); });
+        }
+
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
@@ -236,7 +279,7 @@ namespace DataShuttle.UI
             {
                 int previous = _hoverIndex;
                 _hoverIndex = -1;
-                InvalidateRow(previous);
+                RepaintHover(previous, -1);
             }
             Cursor = Cursors.Default;
         }

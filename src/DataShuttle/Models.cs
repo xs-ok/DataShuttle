@@ -121,6 +121,7 @@ namespace DataShuttle
         public string DataId;
         public string Tag;
         public Word.ContentControl Control;
+        public Word.Field Field;
         public int Start;
         public int End;
     }

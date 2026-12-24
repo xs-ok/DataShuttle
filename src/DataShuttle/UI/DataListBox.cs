@@ -94,7 +94,12 @@ namespace DataShuttle.UI
             SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
             DoubleBuffered = true;
 
-            _colorClickTimer = new Timer { Interval = Math.Max(300, SystemInformation.DoubleClickTime + 40) };
+            // Apply a single click quickly. A real double click is still reported
+            // by Word/WinForms and cancels this short single-click window.
+            _colorClickTimer = new Timer
+            {
+                Interval = Math.Min(300, Math.Max(120, SystemInformation.DoubleClickTime - 40))
+            };
             _colorClickTimer.Tick += OnColorClickTimerTick;
         }
 
@@ -252,11 +257,18 @@ namespace DataShuttle.UI
             if (e.Index < 0 || e.Index >= Items.Count) return;
             var row = Items[e.Index] as DataListItem;
             if (row == null) return;
-            Graphics g = e.Graphics;
+            DrawRow(e.Graphics, e.Bounds, row, e.Index,
+                (e.State & DrawItemState.Selected) == DrawItemState.Selected);
+        }
+
+        private void DrawRow(Graphics g, Rectangle bounds, DataListItem row, int index, bool selected)
+        {
+            // Paint the complete item rectangle first. Direct hover repaints use
+            // the same routine, so no stale card margins can remain on the HWND.
+            using (var background = new SolidBrush(BackColor))
+                g.FillRectangle(background, bounds);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var bounds = e.Bounds;
-            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            bool hover = e.Index == _hoverIndex;
+            bool hover = index == _hoverIndex;
             CardLayout layout = GetLayout(bounds);
             Rectangle card = layout.Card;
             Color fill = selected ? Color.FromArgb(240, 246, 255) : (hover ? Color.FromArgb(250, 252, 255) : Theme.Surface);
@@ -304,7 +316,7 @@ namespace DataShuttle.UI
                 }
                 string hint = "双击插入";
                 TextRenderer.DrawText(g, hint, small, valueSub, Theme.TextMuted,
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                     TextFormatFlags.NoPrefix);
             }
 
@@ -312,7 +324,7 @@ namespace DataShuttle.UI
             {
                 TextRenderer.DrawText(g, string.IsNullOrEmpty(item.Value) ? "（空）" : item.Value, valueFont, valueRect,
                     string.IsNullOrEmpty(item.Value) ? Theme.TextMuted : (selected ? Theme.PrimaryDark : Theme.TextPrimary),
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                     TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
 
@@ -362,6 +374,45 @@ namespace DataShuttle.UI
             if (rectangle.Width > 0 && rectangle.Height > 0) Invalidate(rectangle);
         }
 
+        /// <summary>
+        /// Repaint only the old/new hovered cards directly into the control's
+        /// window surface. Going through ListBox.Invalidate makes the native
+        /// control erase and redraw the owner-drawn surface asynchronously,
+        /// which is visible as hover flicker at high DPI. Drawing the two changed
+        /// rows in one synchronous pass avoids that intermediate erased frame;
+        /// normal scrolling and selection painting still use OnDrawItem.
+        /// </summary>
+        private void RepaintHover(int previous, int next)
+        {
+            if (!IsHandleCreated || IsDisposed || !Visible)
+            {
+                InvalidateRow(previous);
+                if (next != previous) InvalidateRow(next);
+                return;
+            }
+            bool ok = BlitRow(previous);
+            if (next != previous) ok &= BlitRow(next);
+            if (!ok)
+            {
+                InvalidateRow(previous);
+                if (next != previous) InvalidateRow(next);
+            }
+        }
+
+        private bool BlitRow(int index)
+        {
+            if (index < 0 || index >= Items.Count) return true;
+            var row = Items[index] as DataListItem;
+            if (row == null) return true;
+            Rectangle bounds = GetItemRectangle(index);
+            Rectangle clip = Rectangle.Intersect(ClientRectangle, bounds);
+            if (clip.Width <= 0 || clip.Height <= 0) return true;
+            var local = new Rectangle(bounds.X - clip.X, bounds.Y - clip.Y, bounds.Width, bounds.Height);
+            bool selected = index == SelectedIndex;
+            return RowSurfacePainter.Blit(Handle, clip, BackColor,
+                delegate(Graphics g) { DrawRow(g, local, row, index, selected); });
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
@@ -377,8 +428,7 @@ namespace DataShuttle.UI
                 _hoverIndex = index;
                 _hoverZone = zone;
                 Cursor = index >= 0 ? Cursors.Hand : Cursors.Default;
-                InvalidateRow(previousIndex);
-                InvalidateRow(index);
+                RepaintHover(previousIndex, index);
             }
         }
 
@@ -390,7 +440,7 @@ namespace DataShuttle.UI
                 int previous = _hoverIndex;
                 _hoverIndex = -1;
                 _hoverZone = CardZone.None;
-                InvalidateRow(previous);
+                RepaintHover(previous, -1);
             }
             Cursor = Cursors.Default;
         }
@@ -419,8 +469,8 @@ namespace DataShuttle.UI
                 var hit = HitTest(e.Location);
                 if (hit.Row != null && hit.Zone == CardZone.Color)
                 {
-                    if (unchecked((uint)(Environment.TickCount - _suppressColorClickUntil)) < 0x80000000u &&
-                        _suppressColorClickUntil != 0)
+                    if (_suppressColorClickUntil != 0 &&
+                        unchecked(_suppressColorClickUntil - Environment.TickCount) > 0)
                         return;
                     _pendingColorRow = hit.Row;
                     _colorClickTimer.Stop();
@@ -440,7 +490,8 @@ namespace DataShuttle.UI
                 {
                     if (hit.Zone == CardZone.Color)
                     {
-                        _suppressColorClickUntil = Environment.TickCount + SystemInformation.DoubleClickTime + 150;
+                        _suppressColorClickUntil = unchecked(Environment.TickCount +
+                            SystemInformation.DoubleClickTime + 150);
                         CancelPendingColorClick();
                         var colorHandler = ColorPickerRequested;
                         if (colorHandler != null)
