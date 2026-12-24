@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JsPlugin>
+  <ApiVersion>1.0.0</ApiVersion>
+  <Name>DataShuttleWps</Name>
+  <Description>让WPS文字引用Excel数据，并一键批量更新。</Description>
+</JsPlugin>

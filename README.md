@@ -12,7 +12,7 @@
 
 **运行环境：**Windows 10/11 64 位、Microsoft Word 桌面版（2016、2019、2021 或 Microsoft 365）、已安装 Microsoft Excel。安装不需要管理员权限。
 
-1. 完整解压 `DataShuttle-Windows-v1.6.7.zip`。
+1. 完整解压 `DataShuttle-Windows-v2.0.0.zip`。
 2. 保存并关闭所有 Word 窗口。
 3. 双击 `DataShuttle\Install.cmd`。安装程序会把程序复制到 `%LOCALAPPDATA%\DataShuttle`，并在当前用户下注册加载项和任务窗格。
 4. 启动 Word，顶部会出现“**数据穿梭**”选项卡。
@@ -143,7 +143,7 @@
 
 ## 5. 使用范围与注意事项
 
-- 适用于 **Windows 桌面版 Microsoft Word**；本版本不包含 Mac、Word 网页版或 WPS 适配。
+- 本目录为 **Windows 桌面版 Microsoft Word** 加载项；不包含 Mac、Word 网页版。WPS 文字适配从 **v2.0.0** 开始，位于 `wps-addon`，使用独立的 WPS 加载项安装包，详见 [wps-addon/README.md](wps-addon/README.md)；WPS 首版支持`.docx`内容控件与已保存工作簿显示值，旧`.doc`及`DOCVARIABLE`字段待目标WPS版本进一步验证。
 - 自动识别实际文档格式：真实旧版二进制`.doc`只使用原生`DOCVARIABLE`字段；`.docx`、`.docm`同时识别原生内容控件和插件生成的`DOCVARIABLE`字段。`.docx/.docm`新增引用总是先尝试内容控件，不预先根据兼容模式判断——不同Word版本在兼容模式下是否允许插入内容控件并不一致；只有`ContentControls.Add`被Word拒绝时，才自动回退为字段而不是报错。旧`.doc`另存为`.docx`后的字段引用可继续使用，混合载体也可一起更新、定位、统计、突出显示、一键黑色和设置固定颜色；不改变文件格式，不自动转换，也不额外弹出转换提醒。
 - 当前支持在**正文段落和表格**中插入与更新引用。页眉、页脚、文本框、脚注和尾注尚未纳入引用扫描范围。
 - 读取工作簿需要本机安装桌面版 **Microsoft Excel**。插件会复制一份临时工作簿、在独立隐藏的 Excel 实例中读取保存后的计算结果和显示格式，不会修改原工作簿。
@@ -212,6 +212,7 @@ DataShuttle/
 - v1.6.5 消除悬停闪烁：数据卡片列表与更新记录列表在鼠标悬停变化时不再调用原生`ListBox.Invalidate`走异步`WM_PAINT`，改为在鼠标事件中直接同步重绘前后两个条目区域到窗口绘图上下文；同时每个条目先完整绘制自身背景再画卡片。普通滚动、选择和窗口重绘仍由`OnDrawItem`处理，悬停外观与颜色按钮逻辑不变。
 - v1.6.6 原子行重绘：v1.6.5直接向窗口绘制时仍会先擦背景、再画卡片和文字，高DPI下可能被显示器捕捉到中间状态而出现单个条目闪烁。现在每条受影响的条目先完整绘制到独立离屏位图（使用窗口实际DPI），再用一次`BitBlt`把成品像素复制到窗口；移动到的条目和移出的条目各自原子更新，不再显示中间空白或半成品画面。原`RepaintHover`失败时才退回异步局部刷新。
 - v1.6.7 修正悬停文字虚影：v1.6.6用`Bitmap`和`Graphics.FromImage`绘制离屏行，其GDI HDC仍是96 DPI，而窗口/测试环境为200%，`TextRenderer`的点字号文字被画得过小并与旧内容重叠形成虚影。现在内存绘图面改为与目标窗口DC兼容的`CreateCompatibleDC`加`CreateCompatibleBitmap`，继承目标DC的DPI，文字、卡片和边距与原生`OnDrawItem`保持同样尺寸；仍用一次`BitBlt`原子复制。已在200% DPI离屏截图中对比悬停前后文字大小和清晰度。
+- v2.0.0 一体化 WPS 支持：新增 WPS 文字原生 JS 加载项（`wps-addon`），与 Word 加载项合并到同一个 `DataShuttle-Windows-v2.0.0.zip` 安装包和同一个 `Install.cmd`；安装器同时安装 Word COM 加载项与 WPS 加载项，卸载器同时移除两者。WPS 版功能区使用彩色 SVG 图标，数据卡片使用手形指针；突出显示和一键黑色在功能区和任务窗格中直接执行并主动刷新文档视图，不再等待任务窗格轮询；WPS 版首个版本号为 2.0.0。新增“表格处理”分组及“样式调整”拆分按钮，Word 与 WPS 同步提供：将选中表格内的段落设为左右缩进0、特殊格式无、段前段后间距0、单倍行距，并取消“对齐到网格”和“自动调整右缩进”；下拉“样式配置”可设置表格高度、单元格内文字9种对齐方式、标题/正文的中文字体、西文字体、字号与加粗、重复标题行和三线格，配置保存在 `%APPDATA%\DataShuttle\table-style-config.json`，未配置的项目保持原样。
 
 ---
 
@@ -225,7 +226,7 @@ dotnet build .\src\DataShuttle\DataShuttle.csproj -c Release
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-`build.ps1` 会重新构建、生成 `dist\DataShuttle` 安装目录和 `dist\DataShuttle-Windows-v1.6.7.zip`。
+`build.ps1` 会重新构建 Word 与 WPS 两个宿主组件（需要 Node.js 和已执行的 `npm install`），生成一体的 `dist\DataShuttle` 安装目录和 `dist\DataShuttle-Windows-v2.0.0.zip`。
 
 **开发说明：**
 
@@ -244,7 +245,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 - 中文名：**数据穿梭**
 - 英文名：**DataShuttle**
-- 版本：**1.6.7**
+- 版本：**2.0.0**（Word 与 WPS 一体化发行）
 - 程序集：`DataShuttle.dll`
 - Word 加载项 ProgID：`DataShuttle.AddIn`
 - 任务窗格 ProgID：`DataShuttle.PaneHost`

@@ -29,6 +29,16 @@ namespace DataShuttle
                   "<button id=\"DS_Black\" label=\"一键黑色\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
                     "screentip=\"将引用恢复为黑色\" supertip=\"把没有设置固定颜色的引用恢复为黑色，同时保留与Excel的关联。\"/>" +
                 "</group>" +
+                "<group id=\"DS_TableGroup\" label=\"表格处理\">" +
+                  "<splitButton id=\"DS_TableStyleSplit\" size=\"large\">" +
+                    "<button id=\"DS_TableStyleApply\" label=\"样式调整\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
+                      "screentip=\"调整选中表格的样式\" supertip=\"把选中表格内的段落设为：左右缩进0、特殊格式无、段前段后间距0、单倍行距，并取消“自动调整右缩进”和“对齐到网格”；已配置的表格高度、对齐方式、标题/正文字体和重复标题行会一并应用。\"/>" +
+                    "<menu id=\"DS_TableStyleMenu\">" +
+                      "<button id=\"DS_TableStyleConfig\" label=\"样式配置\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
+                        "screentip=\"配置表格样式\" supertip=\"设置表格高度、对齐方式、标题/正文字体和重复标题行；未配置的项目在样式调整时保持原样。\"/>" +
+                    "</menu>" +
+                  "</splitButton>" +
+                "</group>" +
                 "<group id=\"DS_HelpGroup\" label=\"帮助\">" +
                   "<button id=\"DS_Help\" label=\"使用说明\" size=\"large\" onAction=\"OnRibbonAction\" getImage=\"GetRibbonImage\" " +
                     "screentip=\"查看快速使用说明\" supertip=\"查看数据穿梭的三步操作方法和使用提示。\"/>" +

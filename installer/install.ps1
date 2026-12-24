@@ -108,9 +108,17 @@ try {
         assembly = $assemblyFullName
     }
     $installInfo | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destRoot 'install.json') -Encoding UTF8
+    $wpsInstaller = Join-Path $PSScriptRoot 'wps\install.ps1'
+    if (Test-Path -LiteralPath $wpsInstaller) {
+        Write-Step '安装 WPS 文字加载项…'
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wpsInstaller
+        if ($LASTEXITCODE -ne 0) { throw 'WPS 加载项安装失败。请关闭所有 WPS 窗口后重新运行安装程序。' }
+    }
+
     Write-Host ''
     Write-Host '  安装完成。' -ForegroundColor Green
-    Write-Host '  现在启动Microsoft Word，顶部功能区会出现“数据穿梭”选项卡。'
+    Write-Host '  现在启动 Microsoft Word 顶部功能区会出现“数据穿梭”选项卡。'
+    Write-Host '  WPS 文字首次加载时请在弹出的信任提示中点击“确定”，然后重启 WPS 即可看到“数据穿梭”选项卡。'
     Write-Host '  第一次使用请先阅读随包附带的使用说明。'
     Write-Host ''
     exit 0

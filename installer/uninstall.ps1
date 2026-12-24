@@ -31,8 +31,28 @@ try {
         Remove-Item -LiteralPath $destRoot -Recurse -Force
         Write-Host '  已删除程序文件和日志。'
     }
+    $wpsRoot = Join-Path $env:APPDATA 'kingsoft\wps\jsaddons'
+    if (Test-Path -LiteralPath $wpsRoot) {
+        Get-ChildItem -LiteralPath $wpsRoot -Directory -Filter 'DataShuttleWps_*' -ErrorAction SilentlyContinue |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+        $publishPath = Join-Path $wpsRoot 'publish.xml'
+        if (Test-Path -LiteralPath $publishPath) {
+            $doc = New-Object System.Xml.XmlDocument
+            try { $doc.Load($publishPath) } catch { $doc = $null }
+            if ($doc -and $doc.DocumentElement) {
+                $nodes = @($doc.DocumentElement.SelectNodes("jsplugin[@name='DataShuttleWps']"))
+                foreach ($node in $nodes) { [void]$doc.DocumentElement.RemoveChild($node) }
+                $settings = New-Object System.Xml.XmlWriterSettings
+                $settings.Encoding = New-Object System.Text.UTF8Encoding($false)
+                $settings.Indent = $true
+                $writer = [System.Xml.XmlWriter]::Create($publishPath, $settings)
+                try { $doc.Save($writer) } finally { $writer.Dispose() }
+            }
+        }
+        Write-Host '  已移除 WPS 文字加载项。'
+    }
     Write-Host ''
-    Write-Host '  卸载完成。Word文档中已经插入的数据会保留为普通文本，不再与Excel联动。' -ForegroundColor Green
+    Write-Host '  卸载完成。Word/WPS文档中已经插入的数据会保留为普通文本，不再与Excel联动。' -ForegroundColor Green
     Write-Host ''
     exit 0
 }

@@ -181,6 +181,12 @@ namespace DataShuttle
                     case "DS_Black":
                         BlackFromRibbon();
                         break;
+                    case "DS_TableStyleApply":
+                        ResetTableStylesFromRibbon();
+                        break;
+                    case "DS_TableStyleConfig":
+                        ShowTableStyleConfigDialog();
+                        break;
                     case "DS_Help":
                         ShowHelp();
                         break;
@@ -459,6 +465,233 @@ namespace DataShuttle
             if (_view != null) _view.SetStatus(message, false);
         }
 
+        private void ResetTableStylesFromRibbon()
+        {
+            var doc = RequireActiveDocument();
+            var selection = _app.Selection;
+            var tables = CollectSelectedTables(doc, selection);
+            if (tables.Count == 0)
+            {
+                string empty = "请先选中一个或多个表格，或将光标放在表格中，再点击“样式重置”。";
+                SetWordStatus("数据穿梭：" + empty);
+                if (_view != null) _view.SetStatus(empty, false);
+                return;
+            }
+            TableStyleConfig styleConfig = TableStyleConfigStore.Load();
+            foreach (Word.Table table in tables)
+            {
+                ResetTableParagraphFormat(table.Range.ParagraphFormat);
+                ApplyTableStyleConfig(table, styleConfig);
+            }
+            // Also reset through the selection range. Some WPS builds ignore
+            // format writes on Table.Range while the whole table is selected
+            // via its top-left move handle; the selection path still works.
+            try
+            {
+                var selected = selection.Range;
+                bool insideTable = false;
+                foreach (Word.Table table in tables)
+                {
+                    Word.Range range = table.Range;
+                    if (range.Start <= selected.Start && range.End >= selected.End)
+                    {
+                        insideTable = true;
+                        break;
+                    }
+                }
+                if (insideTable) ResetTableParagraphFormat(selection.ParagraphFormat);
+            }
+            catch { }
+            SafeRefreshPane();
+            string message = "已调整 " + tables.Count + " 个表格的样式：左右缩进0、特殊格式无、段前段后间距0、单倍行距，并取消“对齐到网格”和“自动调整右缩进”";
+            message += TableStyleConfigStore.HasAny(styleConfig) ? "，并应用了样式配置。" : "。";
+            SetWordStatus("数据穿梭：" + message);
+            if (_view != null) _view.SetStatus(message, false);
+        }
+
+        private void ShowTableStyleConfigDialog()
+        {
+            try
+            {
+                Word.Window window = _app.ActiveWindow;
+                if (window != null)
+                {
+                    float scale = Theme.GetDpi(new IntPtr(window.Hwnd)) / 96f;
+                    if (scale >= 0.75f) Theme.Scale = scale;
+                }
+            }
+            catch { }
+            TableStyleConfig current = TableStyleConfigStore.Load();
+            using (var dialog = new TableStyleConfigDialog(current))
+            {
+                if (dialog.ShowDialog() == DialogResult.OK && dialog.Result != null)
+                {
+                    TableStyleConfigStore.Save(dialog.Result);
+                    SetWordStatus("数据穿梭：表格样式配置已保存。");
+                }
+            }
+        }
+
+        private static void ApplyTableStyleConfig(Word.Table table, TableStyleConfig config)
+        {
+            if (config == null) return;
+            if (config.rowHeightCm.HasValue)
+            {
+                try
+                {
+                    table.Rows.Height = (float)(config.rowHeightCm.Value * 28.3464566929);
+                    table.Rows.HeightRule = Word.WdRowHeightRule.wdRowHeightAtLeast;
+                }
+                catch { }
+            }
+            if (!string.IsNullOrWhiteSpace(config.cellAlignment))
+            {
+                try { ApplyCellAlignment(table, config.cellAlignment); } catch { }
+            }
+            if (TableStyleConfigStore.HasFont(config.headerFont))
+            {
+                try { ApplyFontConfig(table.Rows[1].Range.Font, config.headerFont); } catch { }
+            }
+            if (TableStyleConfigStore.HasFont(config.bodyFont))
+            {
+                try
+                {
+                    for (int i = 2; i <= table.Rows.Count; i++)
+                        ApplyFontConfig(table.Rows[i].Range.Font, config.bodyFont);
+                }
+                catch { }
+            }
+            if (config.repeatHeader.HasValue)
+            {
+                try { table.Rows[1].HeadingFormat = config.repeatHeader.Value ? -1 : 0; } catch { }
+            }
+            if (config.threeLineTable.HasValue)
+            {
+                try { ApplyTableBorderStyle(table, config.threeLineTable.Value); } catch { }
+            }
+        }
+
+        private static void ApplyCellAlignment(Word.Table table, string code)
+        {
+            string[] parts = code.Split('-');
+            if (parts.Length != 2) return;
+            Word.WdParagraphAlignment horizontal = Word.WdParagraphAlignment.wdAlignParagraphLeft;
+            if (parts[0] == "center") horizontal = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+            else if (parts[0] == "right") horizontal = Word.WdParagraphAlignment.wdAlignParagraphRight;
+            Word.WdCellVerticalAlignment vertical = Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
+            if (parts[1] == "center") vertical = Word.WdCellVerticalAlignment.wdCellAlignVerticalCenter;
+            else if (parts[1] == "bottom") vertical = Word.WdCellVerticalAlignment.wdCellAlignVerticalBottom;
+            foreach (Word.Cell cell in table.Range.Cells)
+            {
+                try { cell.Range.ParagraphFormat.Alignment = horizontal; } catch { }
+                try { cell.VerticalAlignment = vertical; } catch { }
+            }
+        }
+
+        private static void ApplyTableBorderStyle(Word.Table table, bool threeLine)
+        {
+            if (!threeLine)
+            {
+                table.Borders.Enable = -1;
+                return;
+            }
+            table.Borders.Enable = 0;
+            int rowCount = table.Rows.Count;
+            foreach (Word.Cell cell in table.Rows[1].Cells)
+                SetCellBorder(cell, Word.WdBorderType.wdBorderTop, true);
+            foreach (Word.Cell cell in table.Rows[1].Cells)
+                SetCellBorder(cell, Word.WdBorderType.wdBorderBottom, false);
+            if (rowCount > 1)
+            {
+                foreach (Word.Cell cell in table.Rows[rowCount].Cells)
+                    SetCellBorder(cell, Word.WdBorderType.wdBorderBottom, true);
+            }
+        }
+
+        private static void SetCellBorder(Word.Cell cell, Word.WdBorderType type, bool thick)
+        {
+            Word.Border border = cell.Borders[type];
+            border.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            border.LineWidth = thick ? Word.WdLineWidth.wdLineWidth150pt : Word.WdLineWidth.wdLineWidth075pt;
+            border.Visible = true;
+        }
+
+        private static void ApplyFontConfig(Word.Font font, TableStyleFontConfig config)
+        {
+            if (!string.IsNullOrWhiteSpace(config.chinese))
+            {
+                font.NameFarEast = config.chinese;
+            }
+            if (!string.IsNullOrWhiteSpace(config.western))
+            {
+                font.NameAscii = config.western;
+                try { font.NameOther = config.western; } catch { }
+            }
+            if (config.sizePt.HasValue) font.Size = (float)config.sizePt.Value;
+            if (config.bold.HasValue) font.Bold = config.bold.Value ? 1 : 0;
+        }
+
+        private static List<Word.Table> CollectSelectedTables(Word.Document doc, Word.Selection selection)
+        {
+            var result = new List<Word.Table>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            Action<Word.Table> add = delegate(Word.Table table)
+            {
+                if (table == null) return;
+                int start = table.Range.Start;
+                int end = table.Range.End;
+                string key = start + ":" + end;
+                if (seen.Add(key)) result.Add(table);
+            };
+            try { foreach (Word.Table table in selection.Tables) add(table); } catch { }
+            if (result.Count == 0)
+            {
+                try { foreach (Word.Table table in selection.Range.Tables) add(table); } catch { }
+            }
+            if (result.Count == 0)
+            {
+                try
+                {
+                    if (selection.Paragraphs.Count > 0)
+                        foreach (Word.Table table in selection.Paragraphs[1].Range.Tables) add(table);
+                }
+                catch { }
+            }
+            if (result.Count == 0)
+            {
+                try
+                {
+                    Word.Range selected = selection.Range;
+                    foreach (Word.Table table in doc.Tables)
+                    {
+                        Word.Range range = table.Range;
+                        if (range.Start <= selected.End && range.End >= selected.Start) add(table);
+                    }
+                }
+                catch { }
+            }
+            return result;
+        }
+
+        private static void ResetTableParagraphFormat(Word.ParagraphFormat format)
+        {
+            format.LeftIndent = 0f;
+            format.RightIndent = 0f;
+            format.CharacterUnitLeftIndent = 0f;
+            format.CharacterUnitRightIndent = 0f;
+            format.FirstLineIndent = 0f;
+            format.CharacterUnitFirstLineIndent = 0f;
+            format.SpaceBefore = 0f;
+            format.SpaceAfter = 0f;
+            format.SpaceBeforeAuto = 0;
+            format.SpaceAfterAuto = 0;
+            format.LineUnitBefore = 0f;
+            format.LineUnitAfter = 0f;
+            format.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
+            format.AutoAdjustRightIndent = 0;
+            format.DisableLineHeightGrid = 0;
+        }
+
         private void ShowHelp()
         {
             string text =
@@ -468,6 +701,7 @@ namespace DataShuttle
                 "3. 把光标放在需要填写的位置，在右侧数据窗格中双击数据卡片的数值，即可插入引用。双击数据名称可在各个使用位置之间定位。\n\n" +
                 "4. 在Excel中修改并保存工作簿，回到Word点击“更新数据”。所有通过插件插入的引用会一起更新，手填的数字不会被改动。\n\n" +
                 "5. 数据卡片右侧是字体颜色按钮：单击可应用当前颜色并固定，双击可打开色盘选择颜色；也可右键设置或清除固定颜色。“突出显示”把所有非固定引用的颜色变为蓝色；“一键黑色”恢复为黑色，都不会解除关联。\n\n" +
+                "6. 选中一个或多个表格（或将光标放在表格中），点击功能区的“样式调整”，会把表格内段落设为左右缩进0、特殊格式无、段前段后间距0、单倍行距，并取消“对齐到网格”和“自动调整右缩进”。点击按钮右侧下拉箭头中的“样式配置”，还可设置表格高度、单元格内文字的9种对齐方式、标题/正文的中文字体/西文字体/字号/加粗、重复标题行和三线格，未配置的项目保持原样。\n\n" +
                 "提示：只有通过本插件插入的引用才会联动更新；引用数据保存在当前Word文档中，可保存为 .docx、.docm 或旧版 .doc。";
             MessageBox.Show(text, "数据穿梭 · 使用说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

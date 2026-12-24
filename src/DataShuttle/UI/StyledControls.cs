@@ -322,6 +322,16 @@ namespace DataShuttle.UI
                 g.DrawLine(pen, Theme.Px(16), glyphTop, Theme.Px(16), glyphTop + Theme.Px(14));
             }
             string shown = string.IsNullOrEmpty(_selected) ? "请选择工作表" : _selected;
+            bool selectedStillExists = false;
+            foreach (string existing in _items)
+            {
+                if (string.Equals(existing, _selected, StringComparison.OrdinalIgnoreCase))
+                {
+                    selectedStillExists = true;
+                    break;
+                }
+            }
+            if (!string.IsNullOrEmpty(_selected) && !selectedStillExists) shown += "（当前）";
             Color textColor = string.IsNullOrEmpty(_selected) ? Theme.TextMuted : Theme.TextPrimary;
             int textWidth = Width - Theme.Px(36) - Theme.Px(24);
             string fitted = Theme.FitText(g, shown, Font, textWidth);

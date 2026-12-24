@@ -41,6 +41,10 @@ namespace DataShuttle.UI
             { "DS_Highlight", new IconSpec { GlyphFile = "text-color.png", Top = Theme.Highlight, Bottom = Theme.Highlight } },
             // Source: https://tabler.io/icons/icon/text-color
             { "DS_Black", new IconSpec { GlyphFile = "text-color.png", Top = Color.FromArgb(71, 85, 105), Bottom = Color.FromArgb(30, 41, 59) } },
+            // Source: https://tabler.io/icons/icon/table
+            { "DS_TableStyleApply", new IconSpec { GlyphFile = "table.png", Top = Color.FromArgb(245, 158, 11), Bottom = Color.FromArgb(217, 119, 6) } },
+            // Source: https://tabler.io/icons/icon/settings
+            { "DS_TableStyleConfig", new IconSpec { GlyphFile = "settings.png", Top = Color.FromArgb(99, 102, 241), Bottom = Color.FromArgb(67, 56, 202) } },
             // Source: https://tabler.io/icons/icon/help-circle
             { "DS_Help", new IconSpec { GlyphFile = "help-circle.png", Top = Color.FromArgb(99, 102, 241), Bottom = Color.FromArgb(67, 56, 202) } }
         };
