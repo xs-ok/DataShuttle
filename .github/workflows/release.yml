@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install WPS add-in dependencies
+        working-directory: wps-addon
+        run: npm ci
+
+      - name: Run WPS core tests
+        working-directory: wps-addon
+        run: npm test
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe'
+          $setup = Join-Path $env:TEMP 'innosetup-6.7.3.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup
+          Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Build EXE installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1
+
+      - name: Prepare release notes and checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $tagMatch = [regex]::Match($tag, '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$')
+          if (-not $tagMatch.Success) {
+            throw "标签格式不正确：$tag"
+          }
+          $version = $tagMatch.Groups['version'].Value
+          $projectVersion = [regex]::Match(
+            [IO.File]::ReadAllText('src/DataShuttle/DataShuttle.csproj', [Text.Encoding]::UTF8),
+            '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+          $wpsVersion = (Get-Content 'wps-addon/package.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          if ($projectVersion -ne $version -or $wpsVersion -ne $version) {
+            throw "版本不一致：tag=$version, csproj=$projectVersion, wps=$wpsVersion"
+          }
+          ./scripts/release-notes.ps1 -Version $version -OutputFile 'release-notes.md'
+          $zip = "dist/DataShuttle-Windows-v$version.zip"
+          if (-not (Test-Path -LiteralPath $zip)) { throw "找不到安装包：$zip" }
+          $exe = "dist/DataShuttle-Setup-v$version.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "找不到安装程序：$exe" }
+          $sums = @()
+          foreach ($file in @($zip, $exe)) {
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sums += "$hash  $(Split-Path -Leaf $file)"
+          }
+          $sums | Set-Content -LiteralPath 'SHA256SUMS.txt' -Encoding ascii
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:VERSION
+          $tag = "${{ github.ref_name }}"
+          $assets = @(
+            "dist/DataShuttle-Windows-v$version.zip",
+            "dist/DataShuttle-Setup-v$version.exe",
+            'SHA256SUMS.txt'
+          )
+          $releaseArgs = @('release', 'create', $tag) + $assets
+          if ($tag -match '-') {
+            & gh @releaseArgs --title "DataShuttle v$version" --notes-file release-notes.md --verify-tag --prerelease
+          } else {
+            & gh @releaseArgs --title "DataShuttle v$version" --notes-file release-notes.md --verify-tag
+          }

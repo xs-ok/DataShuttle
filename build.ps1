@@ -7,6 +7,11 @@ Set-Location $root
 
 Write-Host '数据穿梭 DataShuttle 构建与打包' -ForegroundColor Cyan
 
+$projectFile = Join-Path $root 'src\DataShuttle\DataShuttle.csproj'
+$versionMatch = [regex]::Match([IO.File]::ReadAllText($projectFile, [Text.Encoding]::UTF8), '<Version>([^<]+)</Version>')
+if (-not $versionMatch.Success) { throw '无法从 DataShuttle.csproj 读取版本号。' }
+$projectVersion = $versionMatch.Groups[1].Value.Trim()
+
 & dotnet build (Join-Path $root 'src\DataShuttle\DataShuttle.csproj') -c Release -v:minimal --nologo
 if ($LASTEXITCODE -ne 0) { throw 'dotnet build 失败。' }
 
@@ -42,6 +47,9 @@ foreach ($script in @('install.ps1', 'uninstall.ps1')) {
 
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $distRoot '使用说明.md') -Force
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination (Join-Path $distRoot 'README.md') -Force
+if (Test-Path -LiteralPath (Join-Path $root 'CHANGELOG.md')) {
+    Copy-Item -LiteralPath (Join-Path $root 'CHANGELOG.md') -Destination (Join-Path $distRoot 'CHANGELOG.md') -Force
+}
 Copy-Item -LiteralPath (Join-Path $root 'src\DataShuttle\UI\Icons\LICENSE-tabler.txt') -Destination (Join-Path $distRoot 'LICENSE-tabler.txt') -Force
 foreach ($name in @('示例数据.xlsx', '示例报告（待插入）.docx', '示例报告（已填充）.docx')) {
     $source = Join-Path $root "samples\$name"
@@ -58,6 +66,7 @@ if (Test-Path $docsSource) {
 $wpsRoot = Join-Path $root 'wps-addon'
 $wpsDist = Join-Path $wpsRoot 'dist'
 $wpsVersion = (Get-Content -LiteralPath (Join-Path $wpsRoot 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+if ($wpsVersion -ne $projectVersion) { throw "版本号不一致：DataShuttle.csproj 为 $projectVersion，wps-addon/package.json 为 $wpsVersion。" }
 $wpsAddonDir = "DataShuttleWps_$wpsVersion"
 Write-Host ''
 Write-Host '构建 WPS 文字加载项…' -ForegroundColor Cyan
@@ -80,7 +89,7 @@ Copy-Item -LiteralPath (Join-Path $wpsDist 'README-WPS.md') -Destination (Join-P
 Copy-Item -LiteralPath (Join-Path $wpsRoot 'README.md') -Destination (Join-Path $distRoot 'WPS开发说明.md') -Force
 Copy-Item -LiteralPath (Join-Path $wpsRoot 'samples') -Destination (Join-Path $wpsTarget 'samples') -Recurse -Force
 
-$zipPath = Join-Path $root 'dist\DataShuttle-Windows-v2.0.0.zip'
+$zipPath = Join-Path $root "dist\DataShuttle-Windows-v$projectVersion.zip"
 if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(

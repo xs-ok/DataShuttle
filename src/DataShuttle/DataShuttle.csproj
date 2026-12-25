@@ -20,6 +20,7 @@
     <DebugType>portable</DebugType>
     <DebugSymbols>true</DebugSymbols>
     <NoWarn>$(NoWarn);CS0618;CS1591</NoWarn>
+    <OfficeInteropDir>$(MSBuildThisFileDirectory)..\..\lib\office</OfficeInteropDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,24 +33,29 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Office 2013+ primary interop assemblies (installed into the GAC by Office). -->
+    <!-- Office 2013+ primary interop assemblies. The repository copy is used for
+         clean cloud builds; developer machines fall back to the installed GAC PIAs. -->
     <Reference Include="Microsoft.Office.Interop.Word">
-      <HintPath>C:\Windows\assembly\GAC_MSIL\Microsoft.Office.Interop.Word\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.Word.dll</HintPath>
+      <HintPath Condition="Exists('$(OfficeInteropDir)\Microsoft.Office.Interop.Word.dll')">$(OfficeInteropDir)\Microsoft.Office.Interop.Word.dll</HintPath>
+      <HintPath Condition="!Exists('$(OfficeInteropDir)\Microsoft.Office.Interop.Word.dll')">C:\Windows\assembly\GAC_MSIL\Microsoft.Office.Interop.Word\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.Word.dll</HintPath>
       <Private>true</Private>
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </Reference>
     <Reference Include="Microsoft.Office.Interop.Excel">
-      <HintPath>C:\Windows\assembly\GAC_MSIL\Microsoft.Office.Interop.Excel\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.Excel.dll</HintPath>
+      <HintPath Condition="Exists('$(OfficeInteropDir)\Microsoft.Office.Interop.Excel.dll')">$(OfficeInteropDir)\Microsoft.Office.Interop.Excel.dll</HintPath>
+      <HintPath Condition="!Exists('$(OfficeInteropDir)\Microsoft.Office.Interop.Excel.dll')">C:\Windows\assembly\GAC_MSIL\Microsoft.Office.Interop.Excel\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.Excel.dll</HintPath>
       <Private>true</Private>
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </Reference>
     <Reference Include="office">
-      <HintPath>C:\Windows\assembly\GAC_MSIL\office\15.0.0.0__71e9bce111e9429c\OFFICE.DLL</HintPath>
+      <HintPath Condition="Exists('$(OfficeInteropDir)\OFFICE.DLL')">$(OfficeInteropDir)\OFFICE.DLL</HintPath>
+      <HintPath Condition="!Exists('$(OfficeInteropDir)\OFFICE.DLL')">C:\Windows\assembly\GAC_MSIL\office\15.0.0.0__71e9bce111e9429c\OFFICE.DLL</HintPath>
       <Private>true</Private>
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </Reference>
     <Reference Include="Extensibility">
-      <HintPath>C:\Windows\assembly\GAC\Extensibility\7.0.3300.0__b03f5f7f11d50a3a\extensibility.dll</HintPath>
+      <HintPath Condition="Exists('$(OfficeInteropDir)\extensibility.dll')">$(OfficeInteropDir)\extensibility.dll</HintPath>
+      <HintPath Condition="!Exists('$(OfficeInteropDir)\extensibility.dll')">C:\Windows\assembly\GAC\Extensibility\7.0.3300.0__b03f5f7f11d50a3a\extensibility.dll</HintPath>
       <Private>true</Private>
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </Reference>
