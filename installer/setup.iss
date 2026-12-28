@@ -44,7 +44,7 @@ var
   Command: String;
 begin
   Result := True;
-  Command := '-NoProfile -WindowStyle Hidden -Command "if (Get-Process WINWORD -ErrorAction SilentlyContinue) { exit 1 }; if (Get-Process wps,et,wpp -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -or $_.MainWindowHandle -ne 0 }) { exit 1 }; exit 0"';
+  Command := '-NoProfile -Command "if (Get-Process WINWORD -ErrorAction SilentlyContinue) { exit 1 }; if (Get-Process wps,et,wpp -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -or $_.MainWindowHandle -ne 0 }) { exit 1 }; exit 0"';
   if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Command, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     Result := ResultCode <> 0;
 end;
