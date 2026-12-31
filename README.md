@@ -4,8 +4,6 @@
 
 > 一次关联，重复使用，一键更新。
 
-![数据穿梭任务窗格与已填充的示例报告](docs/screenshot-data.png)
-
 ## 下载
 
 | 用途 | 地址 | 说明 |
@@ -13,14 +11,14 @@
 | 主要分发（GitHub） | [github.com/xs-ok/DataShuttle/releases](https://github.com/xs-ok/DataShuttle/releases) | 保留历史版本 |
 | 国内加速（CNB） | [cnb.cool/xsok/DataShuttle/-/releases](https://cnb.cool/xsok/DataShuttle/-/releases) | 仅保留最新版本，如需下载历史版本，请到 GitHub 下载 |
 
-当前版本为 **v2.0.0**。进入对应 Release 下载 `DataShuttle-Setup-v2.0.0.exe`（推荐）或 `DataShuttle-Windows-v2.0.0.zip`；同页的 `SHA256SUMS.txt` 包含两个文件的校验值。
+进入对应 Release，下载 `DataShuttle-Setup-v<版本>.exe`（推荐）或 `DataShuttle-Windows-v<版本>.zip`；同页的 `SHA256SUMS.txt` 包含两个文件的校验值。
 
 ## 安装
 
 **运行环境：** Windows 10/11 64 位；Microsoft Word 桌面版或 WPS 文字。Word 版读取工作簿时需要本机安装桌面版 Microsoft Excel；WPS 版直接读取已保存的工作簿文件。安装不需要管理员权限。
 
 1. 保存并关闭所有 Word、WPS 文字窗口。
-2. 双击 `DataShuttle-Setup-v2.0.0.exe`，按安装向导完成安装。同一个安装入口会同时安装 Word 和 WPS 文字加载项。
+2. 双击下载的 `DataShuttle-Setup-v<版本>.exe`，按安装向导完成安装。同一个安装入口会同时安装 Word 和 WPS 文字加载项。
 3. 打开 Word，顶部会出现“**数据穿梭**”选项卡。
 4. 首次打开 WPS 文字时，如果出现“加载项 DataShuttleWps 首次加载，是否信任？”，点击“确定”，然后完全退出并重新启动 WPS；“数据穿梭”选项卡会出现在“视图”后面。
 
@@ -88,4 +86,4 @@
 ## 更多
 
 - 完整更新记录见 [CHANGELOG.md](CHANGELOG.md)。
-- 示例文件和截图位于 [samples](samples) 与 [docs](docs)。
+- 示例文件位于 [samples](samples)。

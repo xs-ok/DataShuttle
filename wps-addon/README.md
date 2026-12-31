@@ -1,6 +1,6 @@
 # 数据穿梭 · WPS 文字加载项
 
-版本：**2.0.0**（WPS 版从 2.0.0 开始，与 Word 加载项独立安装、共享文档协议）
+版本随每次发布构建生成，与 Word 加载项独立安装、共享文档协议。
 
 ## 当前实现
 
@@ -16,7 +16,7 @@
 
 ## 一体化发布
 
-仓库根目录的 `build.ps1` 会同时打包 Word 与 WPS 组件，生成 `dist\DataShuttle-Windows-v2.0.0.zip`。安装包里的统一 `Install.cmd` 会安装 Word COM 加载项和 WPS 文字加载项；统一 `Uninstall.cmd` 会同时移除两者。
+仓库根目录的 `build.ps1` 会同时打包 Word 与 WPS 组件，生成 `dist\DataShuttle-Windows-v<版本>.zip`。安装包里的统一 `Install.cmd` 会安装 Word COM 加载项和 WPS 文字加载项；统一 `Uninstall.cmd` 会同时移除两者。
 
 ## 表格处理
 
@@ -39,16 +39,16 @@ npm run build
 
 构建生成：
 
-- `dist/DataShuttleWps_2.0.0/`：可加载的 WPS 加载项目录；
+- `dist/DataShuttleWps_<版本>/`：可加载的 WPS 加载项目录；
 - `dist/publish.xml`、`dist/install.ps1`、`dist/Install.cmd`：本地安装器；
-- `dist/DataShuttle-WPS-Windows-v2.0.0.zip`：便携安装包；
+- `dist/DataShuttle-WPS-Windows-v<版本>.zip`：便携安装包；
 - `samples/`：带公式缓存结果的示例工作簿和示例文档。
 
 ## 安装到本机
 
 关闭有窗口的 WPS 后运行 `dist\Install.cmd`，或运行 `dist\install.ps1`。安装器会：
 
-1. 把 `DataShuttleWps_2.0.0` 复制到 `%APPDATA%\kingsoft\wps\jsaddons`；
+1. 把 `DataShuttleWps_<版本>` 复制到 `%APPDATA%\kingsoft\wps\jsaddons`；
 2. 在 `%APPDATA%\kingsoft\wps\jsaddons\publish.xml` 中合并本加载项条目，不覆盖其他加载项。
 
 WPS 安全机制：首次加载会弹出“加载项 DataShuttleWps 首次加载，是否信任？”，点“确定”后通常需要完全退出并重新启动 WPS 才会出现“数据穿梭”选项卡；信任状态保存在 `%APPDATA%\kingsoft\wps\jsaddons\authaddin.json`。
